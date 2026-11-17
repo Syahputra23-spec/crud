@@ -1,85 +1,122 @@
 
+<?php
+include_once("config.php");
+
+if (isset($_POST['Submit'])) {
+
+    $nama_alat = $_POST['nama_alat'];
+    $tahun = $_POST['tahun'];
+    $merek = $_POST['merek'];
+    $lokasi = $_POST['lokasi'];
+
+    $stmt = mysqli_prepare(
+        $mysqli,
+        "INSERT INTO alat (nama_alat, tahun, merek, lokasi)
+         VALUES (?, ?, ?, ?)"
+    );
+
+    mysqli_stmt_bind_param(
+        $stmt, "ssss",
+        $nama_alat, $tahun, $merek, $lokasi
+    );
+
+    if (mysqli_stmt_execute($stmt)) {
+        header("Location: index.php");
+        exit;
+    } else {
+        $error = "Gagal menyimpan data alat.";
+    }
+}
+?>
+
+<!DOCTYPE html>
 <html>
 <head>
-    <title>Add Alat</title>
+    <title>Tambah Alat - SIMRS</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <a href="index.php">Go to Home</a>
-    <br><br>
 
-    <p>Belajar Pemrograman Web</p>
+<div class="container">
 
-    <form action="add.php" method="post" name="form1">
-        <table width="25%" border="0">
-            <tr>
-                <td>Nama Alat</td>
-                <td><input type="text" name="nama_alat" required></td>
-            </tr>
+    <aside class="sidebar">
+        <div class="logo">SIM<span>RS</span></div>
+        <div class="menu-title">Menu Utama</div>
+        <a href="index.php">▦ Dashboard</a>
+        <a href="index.php">▤ Data Alat</a>
+        <a href="add.php" class="active">＋ Tambah Alat</a>
+    </aside>
 
-            <tr>
-                <td>Tahun</td>
-                <td><input type="number" name="tahun"
-                    min="1901" max="2155" required></td>
-            </tr>
+    <main class="main">
 
-            <tr>
-                <td>Merek</td>
-                <td><input type="text" name="merek" required></td>
-            </tr>
+        <div class="topbar">
+            <div>
+                <h2>Tambah Alat</h2>
+                <p>Masukkan informasi alat elektromedis baru</p>
+            </div>
+            <div class="admin">👤 Administrator</div>
+        </div>
 
-            <tr>
-                <td>Lokasi</td>
-                <td><input type="text" name="lokasi" required></td>
-            </tr>
+        <div class="form-box">
 
-            <tr>
-                <td></td>
-                <td>
-                    <input type="submit" name="Submit" value="Add">
-                </td>
-            </tr>
-        </table>
-    </form>
+            <h3 style="margin-bottom:25px;">
+                Formulir Data Alat Elektromedis
+            </h3>
 
-    <?php
-    if (isset($_POST['Submit'])) {
+            <?php if (isset($error)) { ?>
+                <p style="color:red;margin-bottom:15px;">
+                    <?php echo htmlspecialchars($error); ?>
+                </p>
+            <?php } ?>
 
-        $nama_alat = $_POST['nama_alat'];
-        $tahun = $_POST['tahun'];
-        $merek = $_POST['merek'];
-        $lokasi = $_POST['lokasi'];
+            <form method="POST">
 
-        // Koneksi database
-        include_once("config.php");
+                <div class="form-group">
+                    <label>Nama Alat</label>
+                    <input type="text" name="nama_alat"
+                    placeholder="Contoh: ECG" required>
+                </div>
 
-        // Memasukkan data ke tabel alat
-        $stmt = mysqli_prepare(
-            $mysqli,
-            "INSERT INTO alat (nama_alat, tahun, merek, lokasi)
-             VALUES (?, ?, ?, ?)"
-        );
+                <div class="form-group">
+                    <label>Tahun</label>
+                    <input type="number" name="tahun"
+                    min="1901" max="2155"
+                    placeholder="Contoh: 2024" required>
+                </div>
 
-        mysqli_stmt_bind_param(
-            $stmt,
-            "ssss",
-            $nama_alat,
-            $tahun,
-            $merek,
-            $lokasi
-        );
+                <div class="form-group">
+                    <label>Merek</label>
+                    <input type="text" name="merek"
+                    placeholder="Contoh: GE" required>
+                </div>
 
-        if (mysqli_stmt_execute($stmt)) {
-            echo "Data alat berhasil ditambahkan.
-            <a href='index.php'>View Alat</a>";
-        } else {
-            echo "Gagal menambahkan data: " .
-                 mysqli_error($mysqli);
-        }
+                <div class="form-group">
+                    <label>Lokasi</label>
+                    <input type="text" name="lokasi"
+                    maxlength="10"
+                    placeholder="Contoh: ICU" required>
+                </div>
 
-        mysqli_stmt_close($stmt);
-    }
-    ?>
+                <div class="form-actions">
+                    <button type="submit" name="Submit"
+                    class="btn btn-primary">
+                        Simpan Data
+                    </button>
+
+                    <a href="index.php"
+                    class="btn btn-secondary">
+                        Kembali
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+
+    </main>
+
+</div>
 
 </body>
 </html>

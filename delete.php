@@ -1,31 +1,26 @@
-
 <?php
+require_once __DIR__ . '/config.php';
+auth_check();
 
-// Menghubungkan ke database
-include_once("config.php");
+$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-// Mengambil ID dari URL
-$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-
-// Mengecek apakah ID tersedia
 if ($id > 0) {
-
-    // Menghapus data alat berdasarkan ID
-    $stmt = mysqli_prepare(
-        $mysqli,
-        "DELETE FROM alat WHERE id = ?"
-    );
-
-    mysqli_stmt_bind_param($stmt, "i", $id);
-
-    // Menjalankan perintah hapus
-    mysqli_stmt_execute($stmt);
-
-    mysqli_stmt_close($stmt);
+    $stmt = mysqli_prepare($mysqli, "DELETE FROM alat WHERE id = ?");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        header("Location: index.php?status=deleted");
+        exit;
+    }
 }
 
-// Kembali ke halaman utama
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 header("Location: index.php");
 exit;
-
 ?>

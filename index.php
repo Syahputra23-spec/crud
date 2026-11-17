@@ -1,170 +1,197 @@
-
 <?php
-include_once("config.php");
+require_once __DIR__ . '/config.php';
+auth_check();
 
-$result = mysqli_query(
-    $mysqli,
-    "SELECT * FROM alat ORDER BY id DESC"
-);
+// Mengambil data alat dari database
+$result = mysqli_query($mysqli, "SELECT * FROM alat ORDER BY id DESC");
+if (!$result) {
+    die('Gagal mengambil data alat: ' . mysqli_error($mysqli));
+}
 
-$total = mysqli_num_rows(
-    mysqli_query($mysqli, "SELECT id FROM alat")
-);
+// Menghitung statistik inventaris
+$countRow = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM alat"));
+$totalAlat = (int) ($countRow['total'] ?? 0);
+
+$merekRow = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(DISTINCT merek) AS total FROM alat"));
+$totalMerek = (int) ($merekRow['total'] ?? 0);
+
+$lokasiRow = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(DISTINCT lokasi) AS total FROM alat"));
+$totalLokasi = (int) ($lokasiRow['total'] ?? 0);
+
+// Status flash message
+$status = $_GET['status'] ?? '';
+
+$pageTitle = 'Dashboard Inventaris';
+$activePage = 'dashboard';
+include 'header.php';
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Dashboard SIMRS</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+<!-- Alert Notifikasi Status -->
+<?php if ($status === 'added'): ?>
+    <div class="notice notice-success">
+        <span class="notice-icon">✓</span>
+        <div><strong>Sukses!</strong> Data alat baru berhasil ditambahkan ke dalam inventaris.</div>
+    </div>
+<?php elseif ($status === 'updated'): ?>
+    <div class="notice notice-success">
+        <span class="notice-icon">✓</span>
+        <div><strong>Sukses!</strong> Data alat telah berhasil diperbarui.</div>
+    </div>
+<?php elseif ($status === 'deleted'): ?>
+    <div class="notice notice-info">
+        <span class="notice-icon">ℹ</span>
+        <div><strong>Terhapus!</strong> Data alat telah dihapus dari sistem.</div>
+    </div>
+<?php elseif ($status === 'login_success'): ?>
+    <div class="notice notice-success">
+        <span class="notice-icon">👋</span>
+        <div><strong>Selamat datang kembali!</strong> Anda berhasil masuk sebagai <?= htmlspecialchars($userName) ?>.</div>
+    </div>
+<?php endif; ?>
 
-<body>
-
-<div class="container">
-
-    <aside class="sidebar">
-        <div class="logo">SIM<span>RS</span></div>
-
-        <div class="menu-title">Menu Utama</div>
-
-        <a href="index.php" class="active">▦ Dashboard</a>
-        <a href="index.php">▤ Data Alat</a>
-        <a href="add.php">＋ Tambah Alat</a>
-
-        <div class="menu-title">Informasi</div>
-        <a href="index.php">ℹ Tentang Aplikasi</a>
-    </aside>
-
-    <main class="main">
-
-        <div class="topbar">
-            <div>
-                <h2>Dashboard SIMRS</h2>
-                <p>Sistem Informasi Manajemen Rumah Sakit</p>
-            </div>
-
-            <div class="admin">👤 Administrator</div>
-        </div>
-
-        <div class="cards">
-
-            <div class="card">
-                <div class="symbol">🏥</div>
-                <p>Total Alat Elektromedis</p>
-                <h2><?php echo $total; ?></h2>
-            </div>
-
-            <div class="card">
-                <div class="symbol">📋</div>
-                <p>Data Inventaris</p>
-                <h2><?php echo $total; ?></h2>
-            </div>
-
-            <div class="card">
-                <div class="symbol">💻</div>
-                <p>Status Sistem</p>
-                <h2 style="font-size:22px;color:#16a34a;">
-                    Aktif
-                </h2>
-            </div>
-
-        </div>
-
-        <div class="table-box">
-
-            <div class="table-heading">
-                <div>
-                    <h3>Data Alat Elektromedis</h3>
-                    <p style="color:#64748b;font-size:13px;margin-top:5px;">
-                        Daftar inventaris alat rumah sakit
-                    </p>
-                </div>
-
-                <a href="add.php" class="btn btn-primary">
-                    + Tambah Alat
-                </a>
-            </div>
-
-            <table>
-
-                <tr>
-                    <th>No</th>
-                    <th>Nama Alat</th>
-                    <th>Tahun</th>
-                    <th>Merek</th>
-                    <th>Lokasi</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                </tr>
-
-                <?php
-                $i = 1;
-
-                if (mysqli_num_rows($result) > 0) {
-
-                    while ($data = mysqli_fetch_assoc($result)) {
-                ?>
-
-                <tr>
-                    <td><?php echo $i++; ?></td>
-
-                    <td>
-                        <strong>
-                            <?php echo htmlspecialchars($data['nama_alat']); ?>
-                        </strong>
-                    </td>
-
-                    <td><?php echo htmlspecialchars($data['tahun']); ?></td>
-
-                    <td><?php echo htmlspecialchars($data['merek']); ?></td>
-
-                    <td><?php echo htmlspecialchars($data['lokasi']); ?></td>
-
-                    <td>
-                        <span class="badge">Terdaftar</span>
-                    </td>
-
-                    <td>
-                        <a class="btn btn-edit"
-                           href="edit.php?id=<?php echo $data['id']; ?>">
-                           Edit
-                        </a>
-
-                        <a class="btn btn-delete"
-                           href="delete.php?id=<?php echo $data['id']; ?>"
-                           onclick="return confirm('Yakin ingin menghapus data ini?')">
-                           Hapus
-                        </a>
-                    </td>
-                </tr>
-
-                <?php
-                    }
-
-                } else {
-                ?>
-
-                <tr>
-                    <td colspan="7" class="empty">
-                        Belum ada data alat elektromedis.
-                        Silakan tambahkan data baru.
-                    </td>
-                </tr>
-
-                <?php } ?>
-
-            </table>
-
-        </div>
-
-        <p style="margin-top:25px;color:#94a3b8;font-size:12px;">
-            © 2026 SIMRS - Sistem Informasi Manajemen Rumah Sakit
-        </p>
-
-    </main>
-
+<!-- Header Halaman -->
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">Ringkasan Sistem & Inventaris</div>
+        <h1>Dashboard Alat Elektromedis</h1>
+        <p>Pantau status, ketersediaan, dan kelola seluruh inventaris fasilitas kesehatan secara efisien.</p>
+    </div>
+    <div class="heading-actions">
+        <a class="btn btn-primary" href="add.php">
+            <span>＋</span> Tambah Alat Baru
+        </a>
+    </div>
 </div>
 
-</body>
-</html>
+<!-- Grid Kartu Statistik -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Alat Terdaftar</div>
+            <div class="stat-value"><?= number_format($totalAlat) ?></div>
+            <div class="stat-note">Seluruh inventaris aktif</div>
+        </div>
+        <div class="stat-icon icon-teal">⚕</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Merek Produsen</div>
+            <div class="stat-value"><?= number_format($totalMerek) ?></div>
+            <div class="stat-note">Variasi produsen medis</div>
+        </div>
+        <div class="stat-icon icon-blue">▣</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Lokasi Penempatan</div>
+            <div class="stat-value"><?= number_format($totalLokasi) ?></div>
+            <div class="stat-note">Ruang & bangsal rumah sakit</div>
+        </div>
+        <div class="stat-icon icon-purple">⌖</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Status Sistem</div>
+            <div class="stat-value stat-online">Aktif</div>
+            <div class="stat-note">Database terhubung lancar</div>
+        </div>
+        <div class="stat-icon icon-green">🏥</div>
+    </div>
+</div>
+
+<!-- Panel Tabel Inventaris -->
+<div class="panel" id="alatTableSection">
+    <div class="panel-head">
+        <div>
+            <div class="panel-title">Data Inventaris Alat Elektromedis</div>
+            <div class="panel-subtitle">Daftar lengkap alat, tahun perolehan, merek, dan penempatan ruangan</div>
+        </div>
+
+        <div class="panel-actions">
+            <label class="search-box">
+                <span class="search-icon">⌕</span>
+                <input type="search" id="tableSearch" placeholder="Cari nama, merek, lokasi...">
+            </label>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table id="alatTable">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">No.</th>
+                    <th>Nama Alat</th>
+                    <th style="width: 100px;">Tahun</th>
+                    <th>Merek</th>
+                    <th>Lokasi Ruangan</th>
+                    <th style="width: 120px;">Status</th>
+                    <th style="width: 170px; text-align: center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (mysqli_num_rows($result) > 0): ?>
+                    <?php $i = 1; while ($row = mysqli_fetch_assoc($result)): ?>
+                        <tr data-row>
+                            <td class="number-cell"><?= $i++ ?></td>
+                            <td>
+                                <div class="device-cell">
+                                    <div class="device-icon">🩺</div>
+                                    <div>
+                                        <strong class="device-name"><?= htmlspecialchars($row['nama_alat']) ?></strong>
+                                        <div class="device-id">ID: #<?= (int)$row['id'] ?></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="year-badge"><?= htmlspecialchars($row['tahun']) ?></span>
+                            </td>
+                            <td>
+                                <span class="device-tag"><?= htmlspecialchars($row['merek']) ?></span>
+                            </td>
+                            <td>
+                                <div class="location-badge">
+                                    <span class="loc-pin">📍</span> <?= htmlspecialchars($row['lokasi']) ?>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-success">● Terverifikasi</span>
+                            </td>
+                            <td>
+                                <div class="action-group">
+                                    <a class="action-btn action-edit" href="edit.php?id=<?= (int)$row['id'] ?>" title="Edit data">
+                                        ✎ Edit
+                                    </a>
+                                    <a class="action-btn action-delete" href="delete.php?id=<?= (int)$row['id'] ?>" data-confirm="Apakah Anda yakin ingin menghapus alat '<?= htmlspecialchars(addslashes($row['nama_alat'])) ?>'?" title="Hapus data">
+                                        🗑 Hapus
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <div class="empty-icon">📋</div>
+                                <strong>Belum ada data alat terdaftar</strong>
+                                <p>Inventaris alat elektromedis saat ini masih kosong. Silakan mulai dengan menambahkan alat pertama.</p>
+                                <a href="add.php" class="btn btn-primary btn-sm" style="margin-top: 15px;">
+                                    ＋ Tambah Alat Sekarang
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-foot">
+        Menampilkan <strong><?= number_format($totalAlat) ?></strong> data alat elektromedis
+    </div>
+</div>
+
+<?php include 'footer.php'; ?>
